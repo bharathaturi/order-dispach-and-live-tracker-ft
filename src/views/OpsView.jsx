@@ -132,7 +132,7 @@ export function OpsView() {
             <span className="subtle">🟢 Free · 🟣 Carrying · ⚪ Offline · 🟠 Kitchen</span>
           </div>
           <div className="card-body">
-            <LiveMap tall markers={markers} />
+            <LiveMap tall markers={markers} hideLeafletAttribution />
           </div>
         </div>
 

@@ -20,8 +20,9 @@ function createIcon(className, label) {
  *  - polylines: Array<{ id, positions: [[lat,lng],...], color, dashed }>
  *  - onClick: ({ lat, lng }) => void
  *  - tall: boolean
+ *  - hideLeafletAttribution: boolean
  */
-export function LiveMap({ center = { lat: 12.9716, lng: 77.5946 }, zoom = 14, markers = [], polylines = [], onClick, tall = false }) {
+export function LiveMap({ center = { lat: 12.9716, lng: 77.5946 }, zoom = 14, markers = [], polylines = [], onClick, tall = false, hideLeafletAttribution = false }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layerGroupRef = useRef(null);
@@ -36,6 +37,9 @@ export function LiveMap({ center = { lat: 12.9716, lng: 77.5946 }, zoom = 14, ma
       zoom,
       zoomControl: true,
     });
+    if (hideLeafletAttribution) {
+      map.attributionControl.setPrefix(false);
+    }
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       attribution: '&copy; OpenStreetMap &copy; CARTO',
       maxZoom: 19,
