@@ -69,7 +69,7 @@ export function SettingsModal({ open, onClose }) {
           <div className="divider" />
           <div className="row-between">
             <button type="button" className="btn btn-danger-outline btn-sm" onClick={() => { clearSession(); onClose(); }}>
-              Reset Sandbox Session
+              Log out
             </button>
             <div className="row">
               <button type="button" className="btn" onClick={onClose}>Cancel</button>

@@ -44,7 +44,7 @@ export function OpsView() {
       <div className="card">
         <div className="empty-state">
           <strong>Admin access required for Ops Console</strong>
-          Launch the Quick Sandbox (auto-creates an Admin token) or log in as an ADMIN account.
+          Log in with an ADMIN account to open the Ops Console.
         </div>
       </div>
     );

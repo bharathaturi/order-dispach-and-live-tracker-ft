@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, ShoppingBag, UtensilsCrossed, Bike, LayoutDashboard, Settings, Sun, Moon, X } from 'lucide-react';
+import { Flame, Settings, Sun, Moon, X, LogOut } from 'lucide-react';
 import landingBackground from './assets/bgimg.png';
 import { SessionProvider, useSession } from './context/SessionContext.jsx';
 import { AuthOnboarding } from './components/AuthOnboarding.jsx';
@@ -10,7 +10,7 @@ import { RiderView } from './views/RiderView.jsx';
 import { OpsView } from './views/OpsView.jsx';
 
 function Shell() {
-  const { sandbox, activeTab, setActiveTab, backendStatus, toasts, dismissToast } = useSession();
+  const { sandbox, activeTab, clearSession, backendStatus, toasts, dismissToast } = useSession();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
@@ -43,24 +43,17 @@ function Shell() {
           </div>
         </div>
 
-        {sandbox && (
-          <nav className="nav-tabs" aria-label="Workspace roles">
-            <button className={`nav-tab ${activeTab === 'customer' ? 'active' : ''}`} onClick={() => setActiveTab('customer')}>
-              <ShoppingBag size={15} /> Customer
-            </button>
-            <button className={`nav-tab ${activeTab === 'restaurant' ? 'active' : ''}`} onClick={() => setActiveTab('restaurant')}>
-              <UtensilsCrossed size={15} /> Kitchen
-            </button>
-            <button className={`nav-tab ${activeTab === 'rider' ? 'active' : ''}`} onClick={() => setActiveTab('rider')}>
-              <Bike size={15} /> Rider
-            </button>
-            <button className={`nav-tab ${activeTab === 'ops' ? 'active' : ''}`} onClick={() => setActiveTab('ops')}>
-              <LayoutDashboard size={15} /> Ops Map
-            </button>
-          </nav>
-        )}
-
         <div className="topbar-right">
+          {sandbox && (
+            <>
+              <span className="badge badge-accepted header-role-badge">
+                {sandbox.role === 'ADMIN' ? 'OPS ADMIN' : sandbox.role}
+              </span>
+              <button className="btn btn-sm header-logout" onClick={clearSession}>
+                <LogOut size={14} /> Log out
+              </button>
+            </>
+          )}
           <div className="theme-options" role="group" aria-label="Color theme">
             <button
               className={`theme-option ${theme === 'light' ? 'active' : ''}`}

@@ -113,20 +113,6 @@ export const api = {
     return data;
   },
 
-  async createEvalActors({ riders = 5, restaurants = 2, customers = 1, near = { lat: 12.9716, lng: 77.5946 }, riderCapacity = 2 }) {
-    const { data } = await request('/api/eval/actors', {
-      method: 'POST',
-      body: {
-        riders,
-        restaurants,
-        customers,
-        near,
-        rider_capacity: riderCapacity,
-      },
-    });
-    return data;
-  },
-
   async listRestaurants(token) {
     const { data } = await request('/api/restaurants', { token });
     return data;

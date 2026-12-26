@@ -96,7 +96,7 @@ export function CustomerView() {
       <div className="card">
         <div className="empty-state">
           <strong>No Customer account active</strong>
-          Use the Quick Sandbox or register a CUSTOMER account to place and track orders.
+          Register or log in with a CUSTOMER account to place and track orders.
         </div>
       </div>
     );

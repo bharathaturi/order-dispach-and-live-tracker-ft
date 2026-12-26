@@ -89,7 +89,7 @@ export function RiderView() {
       <div className="card">
         <div className="empty-state">
           <strong>No Rider account active</strong>
-          Use the Quick Sandbox or register a RIDER account to accept offers and send GPS pings.
+          Register or log in with a RIDER account to accept offers and send GPS pings.
         </div>
       </div>
     );

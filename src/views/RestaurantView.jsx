@@ -32,7 +32,7 @@ export function RestaurantView() {
       <div className="card">
         <div className="empty-state">
           <strong>No Restaurant account active</strong>
-          Use the Quick Sandbox or register a RESTAURANT account to manage kitchen orders.
+          Register or log in with a RESTAURANT account to manage kitchen orders.
         </div>
       </div>
     );

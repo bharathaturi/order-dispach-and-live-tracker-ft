@@ -4,16 +4,33 @@ import { api, getApiBaseUrl, getWebhookSecret, setApiBaseUrl, setWebhookSecret }
 const STORAGE_KEY = 'tomato_sandbox_session_v1';
 const SessionContext = createContext(null);
 
+function readStoredSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (session?.mode !== 'manual') return null;
+    if (session.role) return session;
+
+    const role = session.admin
+      ? 'ADMIN'
+      : session.customers?.length
+        ? 'CUSTOMER'
+        : session.restaurants?.length
+          ? 'RESTAURANT'
+          : session.riders?.length
+            ? 'RIDER'
+            : null;
+    return role ? { ...session, role } : session;
+  } catch {
+    return null;
+  }
+}
+
 export function SessionProvider({ children }) {
-  const [sandbox, setSandbox] = useState(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
+  const [sandbox, setSandbox] = useState(readStoredSession);
+  const [activeTab, setActiveTab] = useState(() => {
+    const role = readStoredSession()?.role?.toLowerCase();
+    return role === 'admin' ? 'ops' : role || 'customer';
   });
-  const [activeTab, setActiveTab] = useState('customer');
   const [activeCustomerIdx, setActiveCustomerIdx] = useState(0);
   const [activeRestaurantIdx, setActiveRestaurantIdx] = useState(0);
   const [activeRiderIdx, setActiveRiderIdx] = useState(0);
@@ -22,7 +39,6 @@ export function SessionProvider({ children }) {
   const [apiUrl, setApiUrlState] = useState(getApiBaseUrl());
   const [webhookSecret, setWebhookSecretState] = useState(getWebhookSecret());
   const [toasts, setToasts] = useState([]);
-  const [busy, setBusy] = useState(false);
 
   const toast = useCallback((message, type = 'info', code = null) => {
     const id = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -73,99 +89,45 @@ export function SessionProvider({ children }) {
     checkHealth();
   }, [checkHealth, toast]);
 
-  const launchDemoSandbox = useCallback(async ({ riders = 5, restaurants = 2, customers = 1, lat = 12.9716, lng = 77.5946, capacity = 2 } = {}) => {
-    setBusy(true);
-    try {
-      const actors = await api.createEvalActors({ riders, restaurants, customers, near: { lat, lng }, riderCapacity: capacity });
-      let admin = null;
-      const adminEmail = `ops-${Date.now().toString(36)}@tomato.local`;
-      try {
-        const reg = await api.register({
-          email: adminEmail,
-          password: 'demo-admin-password',
-          full_name: 'Ops Admin',
-          role: 'ADMIN',
-        });
-        admin = { id: reg.actor_id, token: reg.token, email: reg.email };
-      } catch (err) {
-        console.warn('Could not register demo admin:', err);
-      }
-
-      // Fetch restaurant names/coords from real backend endpoint
-      let restaurantDetails = actors.restaurants;
-      if (actors.customers[0]?.token) {
-        try {
-          const allRest = await api.listRestaurants(actors.customers[0].token);
-          const byId = Object.fromEntries(allRest.map((r) => [r.id, r]));
-          restaurantDetails = actors.restaurants.map((r, i) => ({
-            ...r,
-            name: byId[r.id]?.name || `Kitchen ${i + 1}`,
-            lat: byId[r.id]?.lat ?? lat,
-            lng: byId[r.id]?.lng ?? lng,
-          }));
-        } catch {
-          // keep basic ids/tokens
-        }
-      }
-
-      const next = {
-        mode: 'sandbox',
-        center: { lat, lng },
-        riders: actors.riders,
-        restaurants: restaurantDetails,
-        customers: actors.customers,
-        admin,
-        createdAt: new Date().toISOString(),
-      };
-      persistSandbox(next);
-      setActiveCustomerIdx(0);
-      setActiveRestaurantIdx(0);
-      setActiveRiderIdx(0);
-      setSelectedOrderId(null);
-      toast(`Provisioned ${actors.riders.length} riders, ${actors.restaurants.length} kitchens & ${actors.customers.length} customer`, 'success');
-      return next;
-    } catch (err) {
-      toast(err.message || 'Failed to launch sandbox', 'error', err.code);
-      throw err;
-    } finally {
-      setBusy(false);
-    }
-  }, [persistSandbox, toast]);
-
   const attachAuthAccount = useCallback((authResp) => {
-    const base = sandbox || {
+    const base = {
       mode: 'manual',
+      role: authResp.role,
       center: { lat: 12.9716, lng: 77.5946 },
       riders: [],
       restaurants: [],
       customers: [],
       admin: null,
     };
-    const next = { ...base };
+    const next = base;
     if (authResp.role === 'CUSTOMER') {
-      next.customers = [{ id: authResp.actor_id, token: authResp.token, email: authResp.email, name: authResp.full_name }, ...base.customers];
+      next.customers = [{ id: authResp.actor_id, token: authResp.token, email: authResp.email, name: authResp.full_name }];
       setActiveCustomerIdx(0);
       setActiveTab('customer');
     } else if (authResp.role === 'RESTAURANT') {
-      next.restaurants = [{ id: authResp.actor_id, token: authResp.token, email: authResp.email, name: authResp.full_name }, ...base.restaurants];
+      next.restaurants = [{ id: authResp.actor_id, token: authResp.token, email: authResp.email, name: authResp.full_name }];
       setActiveRestaurantIdx(0);
       setActiveTab('restaurant');
     } else if (authResp.role === 'RIDER') {
-      next.riders = [{ id: authResp.actor_id, token: authResp.token, email: authResp.email, capacity: 2 }, ...base.riders];
+      next.riders = [{ id: authResp.actor_id, token: authResp.token, email: authResp.email, name: authResp.full_name, capacity: 2 }];
       setActiveRiderIdx(0);
       setActiveTab('rider');
     } else if (authResp.role === 'ADMIN') {
       next.admin = { id: authResp.actor_id, token: authResp.token, email: authResp.email };
       setActiveTab('ops');
+    } else {
+      toast('The account has an unsupported role', 'error');
+      return;
     }
     persistSandbox(next);
     toast(`Signed in as ${authResp.role} (${authResp.email})`, 'success');
-  }, [sandbox, persistSandbox, toast]);
+  }, [persistSandbox, toast]);
 
   const clearSession = useCallback(() => {
     persistSandbox(null);
+    setActiveTab('customer');
     setSelectedOrderId(null);
-    toast('Session cleared', 'info');
+    toast('Logged out', 'info');
   }, [persistSandbox, toast]);
 
   const value = {
@@ -189,10 +151,8 @@ export function SessionProvider({ children }) {
     apiUrl,
     webhookSecret,
     updateSettings,
-    launchDemoSandbox,
     attachAuthAccount,
     clearSession,
-    busy,
     toast,
     toasts,
     dismissToast,
